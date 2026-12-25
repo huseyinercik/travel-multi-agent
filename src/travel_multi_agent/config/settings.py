@@ -60,3 +60,29 @@ def get_settings() -> Settings:
         langflow_flow_id=values["LANGFLOW_FLOW_ID"].strip(),
         langflow_timeout=timeout,
     )
+
+@dataclass(frozen=True)
+class LangfuseReadSettings:
+    public_key: str = field(repr=False)
+    secret_key: str = field(repr=False)
+    base_url: str
+
+
+def get_langfuse_read_settings() -> LangfuseReadSettings:
+    public_key = os.getenv("LANGFUSE_READ_PUBLIC_KEY", "").strip()
+    secret_key = os.getenv("LANGFUSE_READ_SECRET_KEY", "").strip()
+    base_url = os.getenv("LANGFUSE_BASE_URL", "").strip()
+
+    values = {
+        "LANGFUSE_READ_PUBLIC_KEY": public_key,
+        "LANGFUSE_READ_SECRET_KEY": secret_key,
+        "LANGFUSE_BASE_URL": base_url,
+    }
+
+    _validate_required_values(values)
+
+    return LangfuseReadSettings(
+        public_key=public_key,
+        secret_key=secret_key,
+        base_url=base_url,
+    )
