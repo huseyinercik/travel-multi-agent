@@ -50,9 +50,10 @@ The main focus of this project is testing the behavior and quality of the multi-
 
 | Testing Layer | Scope | Status |
 |---|---|---|
-| Unit Testing | Settings and Langflow client | Implemented |
+| Unit Testing | Settings, Langflow client and Langfuse Reader | Implemented |
 | Integration Testing | Python client and Langflow API | Implemented |
-| Agent Testing | Routing and agent responsibilities | In progress |
+| Agent Routing Testing | Expected, missing and duplicate agent invocation checks | Implemented |
+| Agent Responsibility Testing | Agent scope and responsibility boundaries | In progress |
 | Data Contract Testing | Structured data and ID preservation | In progress |
 | LLM Evaluation | Factuality, groundedness and hallucinations | In progress |
 | End-to-End Testing | Complete multi-agent workflow | In progress |
@@ -71,6 +72,9 @@ Current unit test coverage includes:
 - HTTP request handling
 - Connection and timeout errors
 - Invalid JSON response handling
+- Langfuse observation retrieval
+- Cursor-based pagination
+- Agent observation filtering and chronological sorting
 
 **Run unit tests:**
 
@@ -86,6 +90,67 @@ uv run pytest tests/integration -v
 ```
 
 Integration tests are opt-in and require a running Langflow instance with valid configuration.
+
+### Agent Routing Testing
+
+Agent routing is tested through live integration tests using Pytest, the Langflow API and Langfuse observations.
+
+The tests verify whether the Supervisor invokes the expected specialist agents for each request.
+
+The current integration test suite covers four scenarios:
+
+| Scenario | Expected Agent Invocations |
+|---|---|
+| Travel Only | `travel_research` |
+| Restaurant Only | `restaurant_research` |
+| Planning + Review | `travel_research`, `itinerary_planning`, `review_validation` |
+| Full Workflow | `travel_research`, `restaurant_research`, `itinerary_planning`, `review_validation` |
+
+The routing checks validate:
+
+- Expected agent invocations
+- Missing mandatory agent invocations
+- Duplicate agent invocations
+
+**Run Agent Routing integration tests:**
+
+```powershell
+$env:RUN_LANGFLOW_INTEGRATION_TESTS="true"
+uv run pytest tests/integration/test_langflow_api.py -v -s
+```
+
+**Latest test execution:**
+
+- Date: December 27, 2026
+- Scenarios executed: 4
+- Passed: 4
+- Failed: 0
+- Execution time: 295.57 seconds
+
+All four routing integration scenarios passed.
+
+### Running Langflow Locally
+
+The multi-agent workflow is orchestrated using Langflow.
+
+**Start Langflow (PowerShell):**
+
+```powershell
+.\.venv-langflow\Scripts\langflow.exe run --env-file .\.env
+```
+
+Once Langflow has started, open the local interface:
+
+http://localhost:7860
+
+**Environment:**
+
+- Python: 3.12.16
+- Langflow: 1.14.0
+- Virtual environment: `.venv-langflow`
+- Configuration: Project-root `.env` file
+
+The `.env` file contains local configuration and API credentials. It must not be committed to version control.
 
 ### Agent Testing & Data Contract Validation
 
@@ -192,7 +257,18 @@ The monitoring focus includes:
 - Estimated cost
 - Workflow debugging
 
+The Python observability module provides a Langfuse Reader for retrieving trace observations.
+
+Current Reader capabilities include:
+
+- Retrieving observations associated with a trace
+- Handling cursor-based pagination
+- Filtering observations by agent name
+- Chronological sorting using observation start times
+
 Initial workflow traces have been inspected, including parallel research execution followed by itinerary generation and review.
+
+Automated agent routing assertions based on Langfuse observations have been implemented and are used by the live integration test scenarios.
 
 ### Promptfoo Evaluation
 
@@ -236,6 +312,8 @@ travel-multi-agent/
 │       ├── config/
 │       │   └── settings.py
 │       ├── models/
+│       ├── observability/
+│       │   └── langfuse_reader.py
 │       ├── orchestration/
 │       │   └── langflow_client.py
 │       ├── tools/
@@ -247,6 +325,7 @@ travel-multi-agent/
 │   │   └── test_langflow_api.py
 │   └── unit/
 │       ├── test_langflow_client.py
+│       ├── test_langfuse_reader.py
 │       └── test_settings.py
 ├── .env.example
 ├── .gitignore
@@ -261,10 +340,13 @@ travel-multi-agent/
 - [x] Configuration management with environment variables
 - [x] Langflow API client implementation
 - [x] Unit tests for settings and API client
+- [x] Langfuse Reader implementation
+- [x] Langfuse Reader unit tests
 - [x] Live Langflow API integration test
 - [x] Five-agent workflow architecture
 - [x] Initial Langfuse tracing and workflow observation
-- [ ] Expand agent routing and Data Contract tests
+- [x] Agent routing integration tests
+- [ ] Expand agent responsibility and Data Contract tests
 - [ ] Build and version the Golden Dataset
 - [ ] Implement Promptfoo evaluation suites
 - [ ] Evaluate LLM-as-a-Judge accuracy and calibration
@@ -327,9 +409,10 @@ Projenin ana odağı, çok agent'lı iş akışının davranışını ve çıkt�
 
 | Test Katmanı | Kapsam | Durum |
 |---|---|---|
-| Unit Testing | Settings ve Langflow client | Tamamlandı |
+| Unit Testing | Settings, Langflow client ve Langfuse Reader | Tamamlandı |
 | Integration Testing | Python client ve Langflow API | Tamamlandı |
-| Agent Testing | Routing ve agent sorumlulukları | Devam ediyor |
+| Agent Routing Testing | Beklenen, eksik ve tekrarlanan agent çağrılarının kontrolü | Tamamlandı |
+| Agent Responsibility Testing | Agent görev ve sorumluluk sınırları | Devam ediyor |
 | Data Contract Testing | Yapılandırılmış veri ve ID koruma | Devam ediyor |
 | LLM Evaluation | Factuality, groundedness ve halüsinasyon | Devam ediyor |
 | End-to-End Testing | Uçtan uca multi-agent iş akışı | Devam ediyor |
@@ -348,6 +431,9 @@ Mevcut unit test kapsamı:
 - HTTP istek yönetimi
 - Bağlantı ve timeout hataları
 - Geçersiz JSON yanıtlarının yönetimi
+- Langfuse observation kayıtlarının alınması
+- Cursor tabanlı pagination
+- Agent observation filtreleme ve kronolojik sıralama
 
 **Unit testleri çalıştırma:**
 
@@ -363,6 +449,67 @@ uv run pytest tests/integration -v
 ```
 
 Integration testleri isteğe bağlıdır ve çalışan bir Langflow instance'ı ile geçerli konfigürasyon gerektirir.
+
+### Agent Routing Testing
+
+Agent yönlendirmesi; Pytest, Langflow API ve Langfuse observation kayıtları kullanılarak canlı integration testleriyle doğrulanmaktadır.
+
+Testler, Supervisor'ın kullanıcı isteğine göre beklenen uzman agent'ları çağırıp çağırmadığını kontrol eder.
+
+Mevcut integration test paketi dört senaryoyu kapsar:
+
+| Senaryo | Beklenen Agent Çağrıları |
+|---|---|
+| Yalnızca Seyahat | `travel_research` |
+| Yalnızca Restoran | `restaurant_research` |
+| Planlama + Review | `travel_research`, `itinerary_planning`, `review_validation` |
+| Tam İş Akışı | `travel_research`, `restaurant_research`, `itinerary_planning`, `review_validation` |
+
+Routing kontrolleri şu durumları doğrular:
+
+- Beklenen agent çağrıları
+- Zorunlu agent çağrılarının eksik olması
+- Agent'ların birden fazla kez çağrılması
+
+**Agent Routing integration testlerini çalıştırma:**
+
+```powershell
+$env:RUN_LANGFLOW_INTEGRATION_TESTS="true"
+uv run pytest tests/integration/test_langflow_api.py -v -s
+```
+
+**Son test çalıştırması:**
+
+- Tarih: 27 Aralık 2026
+- Çalıştırılan senaryo: 4
+- Başarılı: 4
+- Başarısız: 0
+- Çalışma süresi: 295.57 saniye
+
+Dört routing integration senaryosunun tamamı başarılı olmuştur.
+
+### Langflow'u Yerel Ortamda Başlatma
+
+Multi-agent iş akışı Langflow kullanılarak yönetilmektedir.
+
+**Langflow'u başlatma (PowerShell):**
+
+```powershell
+.\.venv-langflow\Scripts\langflow.exe run --env-file .\.env
+```
+
+Langflow başladıktan sonra yerel arayüze erişilebilir:
+
+http://localhost:7860
+
+**Ortam bilgileri:**
+
+- Python: 3.12.16
+- Langflow: 1.14.0
+- Sanal ortam: `.venv-langflow`
+- Konfigürasyon: Proje kök dizinindeki `.env` dosyası
+
+`.env` dosyası yerel konfigürasyon ve API kimlik bilgilerini içerir. Versiyon kontrolüne eklenmemelidir.
 
 ### Agent Testing ve Data Contract Doğrulama
 
@@ -469,7 +616,18 @@ Langfuse, iş akışının yürütülmesini gözlemlemek ve analiz etmek için k
 - Tahmini maliyet
 - İş akışı hata ayıklama
 
+Python observability modülü, Langfuse trace kayıtlarını okumak için bir Reader sağlar.
+
+Mevcut Reader yetenekleri:
+
+- Bir trace'e ait observation kayıtlarını getirme
+- Cursor tabanlı pagination yönetimi
+- Agent adına göre observation filtreleme
+- Başlangıç zamanına göre kronolojik sıralama
+
 Paralel araştırma yürütülmesi ve ardından itinerary oluşturma ile review aşamalarına geçilmesi dahil olmak üzere ilk workflow trace'leri incelenmiştir.
+
+Langfuse observation kayıtlarını kullanan otomatik agent routing assertion'ları uygulanmış ve canlı integration testlerinde kullanılmaktadır.
 
 ### Promptfoo Evaluation
 
@@ -513,6 +671,8 @@ travel-multi-agent/
 │       ├── config/
 │       │   └── settings.py
 │       ├── models/
+│       ├── observability/
+│       │   └── langfuse_reader.py
 │       ├── orchestration/
 │       │   └── langflow_client.py
 │       ├── tools/
@@ -524,6 +684,7 @@ travel-multi-agent/
 │   │   └── test_langflow_api.py
 │   └── unit/
 │       ├── test_langflow_client.py
+│       ├── test_langfuse_reader.py
 │       └── test_settings.py
 ├── .env.example
 ├── .gitignore
@@ -538,12 +699,15 @@ travel-multi-agent/
 - [x] Environment variable tabanlı konfigürasyon yönetimi
 - [x] Langflow API client geliştirilmesi
 - [x] Settings ve API client unit testleri
+- [x] Langfuse Reader geliştirilmesi
+- [x] Langfuse Reader unit testleri
 - [x] Canlı Langflow API integration testi
 - [x] Beş agent'lı iş akışı mimarisi
 - [x] Langfuse tracing ve ilk workflow gözlemleri
-- [ ] Agent routing ve Data Contract testlerinin genişletilmesi
+- [x] Agent routing integration testleri
+- [ ] Agent sorumluluk ve Data Contract testlerinin genişletilmesi
 - [ ] Golden Dataset oluşturulması ve versiyonlanması
 - [ ] Promptfoo evaluation paketlerinin uygulanması
-- [ ] LLM-as-a-Judge accuracy ve calibration değerlendirmeleri
-- [ ] Otomatik regresyon değerlendirmesi
+- [ ] LLM-as-a-Judge accuracy ve calibration değerlendirmesi
+- [ ] Otomatik regresyon değerlendirmesi eklenmesi
 - [ ] End-to-end testlerin ve proje dokümantasyonunun genişletilmesi

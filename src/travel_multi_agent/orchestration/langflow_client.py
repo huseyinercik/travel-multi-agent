@@ -42,7 +42,11 @@ class LangflowClient:
             raise ValueError("timeout must be a positive finite number of seconds.")
         self._timeout = validated_timeout
 
-    def run_workflow(self, input_value: str) -> Any:
+    def run_workflow(
+        self,
+        input_value: str,
+        session_id: str,
+    ) -> Any:
         url = f"{self._settings.langflow_base_url.rstrip('/')}/api/v2/workflows"
         headers = {
             "Content-Type": "application/json",
@@ -52,6 +56,7 @@ class LangflowClient:
             "flow_id": self._settings.langflow_flow_id,
             "input_value": input_value,
             "mode": "sync",
+            "session_id": session_id,
         }
 
         try:
